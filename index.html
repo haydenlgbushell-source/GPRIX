@@ -116,6 +116,32 @@
   input.search:focus{box-shadow:0 0 0 3px #FFE10080;}
   .note{font-size:12px;opacity:.6;margin-top:12px;}
   .empty{font-size:13px;opacity:.55;padding:10px 2px;}
+  .bracket-wrap{overflow-x:auto;padding-bottom:16px;}
+  .bracket{display:flex;gap:0;align-items:stretch;min-width:900px;}
+  .bracket-round{display:flex;flex-direction:column;justify-content:space-around;min-width:180px;position:relative;padding:0 18px;}
+  .bracket-round-title{font-size:11px;font-weight:800;color:var(--green);text-transform:uppercase;letter-spacing:.6px;text-align:center;margin-bottom:10px;white-space:nowrap;}
+  .bm{background:var(--white);border:1.5px solid #00505830;border-radius:10px;padding:8px 10px;margin:6px 0;position:relative;min-width:160px;font-size:13px;}
+  .bm .bm-num{position:absolute;top:4px;right:8px;font-size:10px;opacity:.45;font-weight:700;}
+  .bm .bm-team{display:flex;align-items:center;gap:6px;padding:2px 0;}
+  .bm .bm-team.winner{font-weight:800;}
+  .bm .bm-score{margin-left:auto;font-weight:800;min-width:14px;text-align:right;}
+  .bm .bm-date{font-size:10px;opacity:.5;margin-top:3px;}
+  .bm .bm-tbd{opacity:.4;font-style:italic;}
+  .bm.bm-live{border-color:var(--gold);box-shadow:0 0 0 2px #FFE10060;}
+  .bm.bm-done{border-color:var(--green);border-left:3px solid var(--green);}
+  .bracket-connectors{display:flex;flex-direction:column;justify-content:space-around;width:24px;min-width:24px;}
+  .bracket-conn{flex:1;display:flex;flex-direction:column;}
+  .bracket-conn-top{border-right:2px solid #00505830;border-bottom:2px solid #00505830;flex:1;min-height:20px;}
+  .bracket-conn-bot{border-right:2px solid #00505830;border-top:2px solid #00505830;flex:1;min-height:20px;}
+  .bracket-conn-single{border-right:2px solid #00505830;flex:1;}
+  .bracket-final .bm{background:var(--green);border-color:var(--green);}
+  .bracket-final .bm .bm-team{color:var(--white);}
+  .bracket-final .bm .bm-score{color:var(--gold);}
+  .bracket-final .bm .bm-date{color:var(--white);opacity:.7;}
+  .bracket-final .bm .bm-num{color:var(--gold);opacity:.7;}
+  .bracket-final .bm .bm-tbd{color:var(--white);}
+  @media(max-width:600px){.bracket-round{min-width:140px;padding:0 10px;}.bm{min-width:130px;font-size:12px;}}
+
   @media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important;} }
   /* Render emoji (incl. flags) as images so they show on Windows too */
   img.emoji{height:1em;width:1em;margin:0 .06em 0 .08em;vertical-align:-0.12em;display:inline-block;}
@@ -154,17 +180,9 @@
     <div class="section-title">Live &amp; coming up (AEST)</div>
     <div id="next-matches"></div>
 
-    <div class="section-title">Tournament roadmap</div>
-    <div class="ko">
-      <div><b>Group stage</b><span>11 – 27 Jun</span></div>
-      <div><b>Round of 32</b><span>28 Jun – 3 Jul</span></div>
-      <div><b>Round of 16</b><span>4 – 7 Jul</span></div>
-      <div><b>Quarter-finals</b><span>9 – 11 Jul</span></div>
-      <div><b>Semi-finals</b><span>14 – 15 Jul</span></div>
-      <div><b>Bronze match</b><span>18 Jul · Miami</span></div>
-      <div class="final"><b>🏆 The Final</b><span>19 Jul · New York NJ</span></div>
-    </div>
-    <p class="note">Top two in each group plus the eight best third-placed teams advance to the Round of 32.</p>
+    <div class="section-title">Tournament bracket</div>
+    <div class="bracket-wrap" id="bracket"></div>
+    <p class="note">Top two in each group plus the eight best third-placed teams advance to the Round of 32. Bracket updates automatically from live scores.</p>
   </div>
 
   <!-- STANDINGS -->
@@ -452,6 +470,184 @@
     }).join('');
   }
 
+  // ---------- Knockout bracket ----------
+  const KO_SLOTS = [
+    {name:'Round of 32', matches:[
+      {n:73,h:'1A',a:'2C',date:'29 Jun · 5:00am'},
+      {n:74,h:'1E',a:'2G',date:'30 Jun · 6:30am'},
+      {n:75,h:'1F',a:'2H',date:'30 Jun · 11:00am'},
+      {n:76,h:'1B',a:'2D',date:'30 Jun · 2:00am'},
+      {n:77,h:'1I',a:'2K',date:'1 Jul · 7:00am'},
+      {n:78,h:'1J',a:'2L',date:'1 Jul · 10:00am'},
+      {n:79,h:'1G',a:'2E',date:'29 Jun · 8:00am'},
+      {n:80,h:'1H',a:'2F',date:'29 Jun · 11:00am'},
+      {n:81,h:'1C',a:'2A',date:'29 Jun · 2:00am'},
+      {n:82,h:'1D',a:'2B',date:'1 Jul · 2:00am'},
+      {n:83,h:'1K',a:'2I',date:'3 Jul · 9:00am'},
+      {n:84,h:'1L',a:'2J',date:'3 Jul · 5:00am'},
+      {n:85,h:'3rd',a:'3rd',date:'2 Jul · 5:00am'},
+      {n:86,h:'3rd',a:'3rd',date:'2 Jul · 8:00am'},
+      {n:87,h:'3rd',a:'3rd',date:'2 Jul · 11:00am'},
+      {n:88,h:'3rd',a:'3rd',date:'3 Jul · 2:00am'}
+    ]},
+    {name:'Round of 16', matches:[
+      {n:89,h:'W74',a:'W77',date:'5 Jul · 7:00am'},
+      {n:90,h:'W73',a:'W75',date:'5 Jul · 3:00am'},
+      {n:91,h:'W79',a:'W80',date:'6 Jul · 7:00am'},
+      {n:92,h:'W76',a:'W78',date:'6 Jul · 3:00am'},
+      {n:93,h:'W83',a:'W86',date:'4 Jul · 7:00am'},
+      {n:94,h:'W81',a:'W82',date:'4 Jul · 3:00am'},
+      {n:95,h:'W85',a:'W87',date:'7 Jul · 7:00am'},
+      {n:96,h:'W84',a:'W88',date:'7 Jul · 3:00am'}
+    ]},
+    {name:'Quarter-finals', matches:[
+      {n:97,h:'W89',a:'W90',date:'10 Jul · 6:00am'},
+      {n:98,h:'W91',a:'W92',date:'10 Jul · 10:00am'},
+      {n:99,h:'W93',a:'W94',date:'11 Jul · 6:00am'},
+      {n:100,h:'W95',a:'W96',date:'11 Jul · 10:00am'}
+    ]},
+    {name:'Semi-finals', matches:[
+      {n:101,h:'W97',a:'W98',date:'15 Jul · 5:00am'},
+      {n:102,h:'W99',a:'W100',date:'15 Jul · 10:00am'}
+    ]},
+    {name:'Final', matches:[
+      {n:104,h:'W101',a:'W102',date:'20 Jul · 5:00am'}
+    ]}
+  ];
+
+  function getGroupRankings(){
+    const groups={};
+    Object.entries(E).forEach(([c,[fl,emp,g]])=>{(groups[g]=groups[g]||{})[c]={c,fl,emp,P:0,W:0,D:0,L:0,GF:0,GA:0,Pts:0};});
+    Object.values(scoreByPair).forEach(r=>{
+      if(r.state!=='post') return;
+      const g=E[r.hk][2]; if(E[r.ak][2]!==g) return;
+      const h=groups[g][r.hk], a=groups[g][r.ak];
+      h.P++;a.P++;h.GF+=r.hs;h.GA+=r.as;a.GF+=r.as;a.GA+=r.hs;
+      if(r.hs>r.as){h.W++;a.L++;h.Pts+=3;}
+      else if(r.as>r.hs){a.W++;h.L++;a.Pts+=3;}
+      else{h.D++;a.D++;h.Pts++;a.Pts++;}
+    });
+    const ranked={};
+    Object.keys(groups).forEach(g=>{
+      ranked[g]=Object.values(groups[g]).sort((x,y)=> y.Pts-x.Pts || (y.GF-y.GA)-(x.GF-x.GA) || y.GF-x.GF || x.c.localeCompare(y.c));
+    });
+    return ranked;
+  }
+
+  function resolveSlotLabel(label, rankings, koResults){
+    if(E[label]) return label;
+    const posMatch = label.match(/^(\d)([A-L])$/);
+    if(posMatch){
+      const pos=parseInt(posMatch[1])-1, grp=posMatch[2];
+      if(rankings[grp] && rankings[grp][pos] && rankings[grp][pos].P>=3)
+        return rankings[grp][pos].c;
+      return null;
+    }
+    const winMatch = label.match(/^W(\d+)$/);
+    if(winMatch){
+      const matchNum=parseInt(winMatch[1]);
+      const rec=koResults[matchNum];
+      if(rec && rec.state==='post'){
+        if(rec.hs>rec.as) return rec.hk;
+        if(rec.as>rec.hs) return rec.ak;
+      }
+      return null;
+    }
+    return null;
+  }
+
+  function buildKOResults(){
+    const results={};
+    KO_SLOTS.forEach(round=>{
+      round.matches.forEach(slot=>{
+        const koRec=knockout.find(r=>{
+          if(!r.hk||!r.ak||r.state==='pre') return false;
+          return true;
+        });
+      });
+    });
+    const rankings=getGroupRankings();
+    KO_SLOTS.forEach(round=>{
+      round.matches.forEach(slot=>{
+        const hTeam=resolveSlotLabel(slot.h,rankings,results);
+        const aTeam=resolveSlotLabel(slot.a,rankings,results);
+        if(hTeam && aTeam){
+          const rec=knockout.find(r=>
+            (r.hk===hTeam&&r.ak===aTeam)||(r.hk===aTeam&&r.ak===hTeam)
+          );
+          if(rec && rec.state!=='pre'){
+            const oriented=orient(rec,hTeam);
+            results[slot.n]={hk:hTeam,ak:aTeam,hs:oriented.hs,as:oriented.as,state:oriented.state,detail:oriented.detail,date:oriented.date,pso:oriented.pso};
+          }
+        }
+      });
+    });
+    return {rankings,results};
+  }
+
+  function bracketMatchCard(slot,rankings,koResults){
+    const hTeam=resolveSlotLabel(slot.h,rankings,koResults);
+    const aTeam=resolveSlotLabel(slot.a,rankings,koResults);
+    const rec=koResults[slot.n]||null;
+
+    let cls='bm';
+    let hScore='', aScore='';
+    let hWin=false, aWin=false;
+    if(rec){
+      if(rec.state==='in') cls+=' bm-live';
+      else if(rec.state==='post') cls+=' bm-done';
+      hScore=rec.hs; aScore=rec.as;
+      if(rec.state==='post'){
+        if(rec.hs>rec.as) hWin=true;
+        else if(rec.as>rec.hs) aWin=true;
+      }
+    }
+
+    const slotLabel = l => {
+      const pm=l.match(/^(\d)([A-L])$/);
+      if(pm) return pm[1]+({1:'st',2:'nd',3:'rd'}[pm[1]]||'th')+' Group '+pm[2];
+      const wm=l.match(/^W(\d+)$/);
+      if(wm) return 'Winner M'+wm[1];
+      return l;
+    };
+    const hName=hTeam ? E[hTeam][0]+' '+hTeam : '<span class="bm-tbd">'+slotLabel(slot.h)+'</span>';
+    const aName=aTeam ? E[aTeam][0]+' '+aTeam : '<span class="bm-tbd">'+slotLabel(slot.a)+'</span>';
+
+    return '<div class="'+cls+'">'+
+      '<div class="bm-num">Match '+slot.n+'</div>'+
+      '<div class="bm-team'+(hWin?' winner':'')+'">'+hName+'<span class="bm-score">'+(hScore!==''?hScore:'')+'</span></div>'+
+      '<div class="bm-team'+(aWin?' winner':'')+'">'+aName+'<span class="bm-score">'+(aScore!==''?aScore:'')+'</span></div>'+
+      '<div class="bm-date">'+slot.date+' AEST</div>'+
+    '</div>';
+  }
+
+  function renderConnectors(count){
+    let html='';
+    for(let i=0;i<count;i++){
+      html+='<div class="bracket-conn"><div class="bracket-conn-top"></div><div class="bracket-conn-bot"></div></div>';
+    }
+    return '<div class="bracket-connectors">'+html+'</div>';
+  }
+
+  function renderBracket(){
+    const {rankings,results}=buildKOResults();
+    const el=document.getElementById('bracket');
+    let html='<div class="bracket">';
+    KO_SLOTS.forEach((round,ri)=>{
+      const isFinal=ri===KO_SLOTS.length-1;
+      html+='<div class="bracket-round'+(isFinal?' bracket-final':'')+'">';
+      html+='<div class="bracket-round-title">'+round.name+'</div>';
+      round.matches.forEach(slot=>{ html+=bracketMatchCard(slot,rankings,results); });
+      html+='</div>';
+      if(ri<KO_SLOTS.length-1){
+        const nextCount=KO_SLOTS[ri+1].matches.length;
+        html+=renderConnectors(nextCount);
+      }
+    });
+    html+='</div>';
+    el.innerHTML=html;
+  }
+
   function renderDash(){
     const done=Object.values(scoreByPair).filter(r=>r.state==='post');
     document.getElementById('st-played').textContent=done.length+' / 72';
@@ -471,7 +667,7 @@
   }
 
   function paintEmoji(){ if(window.twemoji){ try{ twemoji.parse(document.body,{base:'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/',folder:'svg',ext:'.svg'}); }catch(e){} } }
-  function renderAll(){renderDash();renderStandings();renderSchedule();renderResults();paintEmoji();}
+  function renderAll(){renderDash();renderBracket();renderStandings();renderSchedule();renderResults();paintEmoji();}
 
   // ---------- Sweep draw tab ----------
   const groupsDraw={};
