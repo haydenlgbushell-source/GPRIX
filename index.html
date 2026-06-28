@@ -390,17 +390,19 @@
     const sEl=document.getElementById('schedule');
     let cur='',html='';
     M.forEach(m=>{
+      const rec=scoreByPair[pairKey(m[2],m[3])];
+      if(rec&&rec.state==='post') return;
       if(m[0]!==cur){cur=m[0];html+='<div class="day-h">'+cur+'</div>';}
       html+=matchHTML(m,false);
     });
-    const upcomingKO=knockout.filter(r=>r.state==='pre');
+    const upcomingKO=knockout.filter(r=>r.state!=='post');
     if(upcomingKO.length){
       html+='<div class="day-h">Knockout stage</div>';
       upcomingKO.sort((a,b)=>a.date<b.date?-1:1).forEach(r=>{
         html+='<div class="match"><span>'+E[r.hk][0]+' '+r.hk+'</span><span class="vs">'+aest(r.date)+'</span><span>'+r.ak+' '+E[r.ak][0]+'</span><span class="who">'+E[r.hk][0]+' '+E[r.hk][1]+' v '+E[r.ak][1]+' '+E[r.ak][0]+'</span></div>';
       });
     }
-    sEl.innerHTML=html;
+    sEl.innerHTML=html||'<p class="empty">No upcoming matches — all fixtures have been played.</p>';
     applySchedFilter();
   }
 
