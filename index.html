@@ -471,34 +471,36 @@
   }
 
   // ---------- Knockout bracket ----------
+  // Bracket ordered visually: adjacent pairs feed into the same next-round match.
+  // Teams use country keys from E{} so flags/employees resolve automatically.
   const KO_SLOTS = [
     {name:'Round of 32', matches:[
-      {n:73,h:'1A',a:'2C',date:'29 Jun · 5:00am'},
-      {n:74,h:'1E',a:'2G',date:'30 Jun · 6:30am'},
-      {n:75,h:'1F',a:'2H',date:'30 Jun · 11:00am'},
-      {n:76,h:'1B',a:'2D',date:'30 Jun · 2:00am'},
-      {n:77,h:'1I',a:'2K',date:'1 Jul · 7:00am'},
-      {n:78,h:'1J',a:'2L',date:'1 Jul · 10:00am'},
-      {n:79,h:'1G',a:'2E',date:'29 Jun · 8:00am'},
-      {n:80,h:'1H',a:'2F',date:'29 Jun · 11:00am'},
-      {n:81,h:'1C',a:'2A',date:'29 Jun · 2:00am'},
-      {n:82,h:'1D',a:'2B',date:'1 Jul · 2:00am'},
-      {n:83,h:'1K',a:'2I',date:'3 Jul · 9:00am'},
-      {n:84,h:'1L',a:'2J',date:'3 Jul · 5:00am'},
-      {n:85,h:'3rd',a:'3rd',date:'2 Jul · 5:00am'},
-      {n:86,h:'3rd',a:'3rd',date:'2 Jul · 8:00am'},
-      {n:87,h:'3rd',a:'3rd',date:'2 Jul · 11:00am'},
-      {n:88,h:'3rd',a:'3rd',date:'3 Jul · 2:00am'}
+      {n:74,h:'Germany',a:'Paraguay',date:'30 Jun · 6:30am'},
+      {n:77,h:'France',a:'Sweden',date:'1 Jul · 7:00am'},
+      {n:73,h:'South Africa',a:'Canada',date:'29 Jun · 5:00am'},
+      {n:75,h:'Netherlands',a:'Morocco',date:'30 Jun · 11:00am'},
+      {n:76,h:'Brazil',a:'Japan',date:'30 Jun · 3:00am'},
+      {n:78,h:"Côte d'Ivoire",a:'Norway',date:'1 Jul · 3:00am'},
+      {n:79,h:'Mexico',a:'Ecuador',date:'1 Jul · 11:00am'},
+      {n:80,h:'England',a:'DR Congo',date:'2 Jul · 2:00am'},
+      {n:83,h:'Portugal',a:'Croatia',date:'3 Jul · 9:00am'},
+      {n:84,h:'Spain',a:'Austria',date:'3 Jul · 5:00am'},
+      {n:81,h:'USA',a:"Bosnia & Herzegovina",date:'2 Jul · 10:00am'},
+      {n:82,h:'Belgium',a:'Senegal',date:'2 Jul · 6:00am'},
+      {n:87,h:'Argentina',a:'Cabo Verde',date:'4 Jul · 8:00am'},
+      {n:86,h:'Australia',a:'Egypt',date:'4 Jul · 4:00am'},
+      {n:85,h:'Switzerland',a:'Algeria',date:'3 Jul · 1:00pm'},
+      {n:88,h:'Colombia',a:'Ghana',date:'4 Jul · 11:30am'}
     ]},
     {name:'Round of 16', matches:[
       {n:89,h:'W74',a:'W77',date:'5 Jul · 7:00am'},
       {n:90,h:'W73',a:'W75',date:'5 Jul · 3:00am'},
-      {n:91,h:'W79',a:'W80',date:'6 Jul · 7:00am'},
-      {n:92,h:'W76',a:'W78',date:'6 Jul · 3:00am'},
-      {n:93,h:'W83',a:'W86',date:'4 Jul · 7:00am'},
-      {n:94,h:'W81',a:'W82',date:'4 Jul · 3:00am'},
-      {n:95,h:'W85',a:'W87',date:'7 Jul · 7:00am'},
-      {n:96,h:'W84',a:'W88',date:'7 Jul · 3:00am'}
+      {n:91,h:'W76',a:'W78',date:'6 Jul · 7:00am'},
+      {n:92,h:'W79',a:'W80',date:'6 Jul · 3:00am'},
+      {n:93,h:'W83',a:'W84',date:'7 Jul · 7:00am'},
+      {n:94,h:'W81',a:'W82',date:'7 Jul · 3:00am'},
+      {n:95,h:'W87',a:'W86',date:'8 Jul · 7:00am'},
+      {n:96,h:'W85',a:'W88',date:'8 Jul · 3:00am'}
     ]},
     {name:'Quarter-finals', matches:[
       {n:97,h:'W89',a:'W90',date:'10 Jul · 6:00am'},
@@ -515,34 +517,8 @@
     ]}
   ];
 
-  function getGroupRankings(){
-    const groups={};
-    Object.entries(E).forEach(([c,[fl,emp,g]])=>{(groups[g]=groups[g]||{})[c]={c,fl,emp,P:0,W:0,D:0,L:0,GF:0,GA:0,Pts:0};});
-    Object.values(scoreByPair).forEach(r=>{
-      if(r.state!=='post') return;
-      const g=E[r.hk][2]; if(E[r.ak][2]!==g) return;
-      const h=groups[g][r.hk], a=groups[g][r.ak];
-      h.P++;a.P++;h.GF+=r.hs;h.GA+=r.as;a.GF+=r.as;a.GA+=r.hs;
-      if(r.hs>r.as){h.W++;a.L++;h.Pts+=3;}
-      else if(r.as>r.hs){a.W++;h.L++;a.Pts+=3;}
-      else{h.D++;a.D++;h.Pts++;a.Pts++;}
-    });
-    const ranked={};
-    Object.keys(groups).forEach(g=>{
-      ranked[g]=Object.values(groups[g]).sort((x,y)=> y.Pts-x.Pts || (y.GF-y.GA)-(x.GF-x.GA) || y.GF-x.GF || x.c.localeCompare(y.c));
-    });
-    return ranked;
-  }
-
-  function resolveSlotLabel(label, rankings, koResults){
+  function resolveSlotLabel(label, koResults){
     if(E[label]) return label;
-    const posMatch = label.match(/^(\d)([A-L])$/);
-    if(posMatch){
-      const pos=parseInt(posMatch[1])-1, grp=posMatch[2];
-      if(rankings[grp] && rankings[grp][pos] && rankings[grp][pos].P>=3)
-        return rankings[grp][pos].c;
-      return null;
-    }
     const winMatch = label.match(/^W(\d+)$/);
     if(winMatch){
       const matchNum=parseInt(winMatch[1]);
@@ -560,17 +536,8 @@
     const results={};
     KO_SLOTS.forEach(round=>{
       round.matches.forEach(slot=>{
-        const koRec=knockout.find(r=>{
-          if(!r.hk||!r.ak||r.state==='pre') return false;
-          return true;
-        });
-      });
-    });
-    const rankings=getGroupRankings();
-    KO_SLOTS.forEach(round=>{
-      round.matches.forEach(slot=>{
-        const hTeam=resolveSlotLabel(slot.h,rankings,results);
-        const aTeam=resolveSlotLabel(slot.a,rankings,results);
+        const hTeam=resolveSlotLabel(slot.h,results);
+        const aTeam=resolveSlotLabel(slot.a,results);
         if(hTeam && aTeam){
           const rec=knockout.find(r=>
             (r.hk===hTeam&&r.ak===aTeam)||(r.hk===aTeam&&r.ak===hTeam)
@@ -582,12 +549,12 @@
         }
       });
     });
-    return {rankings,results};
+    return results;
   }
 
-  function bracketMatchCard(slot,rankings,koResults){
-    const hTeam=resolveSlotLabel(slot.h,rankings,koResults);
-    const aTeam=resolveSlotLabel(slot.a,rankings,koResults);
+  function bracketMatchCard(slot,koResults){
+    const hTeam=resolveSlotLabel(slot.h,koResults);
+    const aTeam=resolveSlotLabel(slot.a,koResults);
     const rec=koResults[slot.n]||null;
 
     let cls='bm';
@@ -604,8 +571,6 @@
     }
 
     const slotLabel = l => {
-      const pm=l.match(/^(\d)([A-L])$/);
-      if(pm) return pm[1]+({1:'st',2:'nd',3:'rd'}[pm[1]]||'th')+' Group '+pm[2];
       const wm=l.match(/^W(\d+)$/);
       if(wm) return 'Winner M'+wm[1];
       return l;
@@ -630,14 +595,14 @@
   }
 
   function renderBracket(){
-    const {rankings,results}=buildKOResults();
+    const results=buildKOResults();
     const el=document.getElementById('bracket');
     let html='<div class="bracket">';
     KO_SLOTS.forEach((round,ri)=>{
       const isFinal=ri===KO_SLOTS.length-1;
       html+='<div class="bracket-round'+(isFinal?' bracket-final':'')+'">';
       html+='<div class="bracket-round-title">'+round.name+'</div>';
-      round.matches.forEach(slot=>{ html+=bracketMatchCard(slot,rankings,results); });
+      round.matches.forEach(slot=>{ html+=bracketMatchCard(slot,results); });
       html+='</div>';
       if(ri<KO_SLOTS.length-1){
         const nextCount=KO_SLOTS[ri+1].matches.length;
